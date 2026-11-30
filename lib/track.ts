@@ -2,6 +2,7 @@
 
 import { track } from "@vercel/analytics";
 import { currentCampaignTags, type CampaignTags } from "./attribution";
+import { forwardToFunnel } from "./funnel-client";
 import {
   buildEventProps,
   propLimit,
@@ -28,6 +29,7 @@ export function trackEvent(
   props: TrackProps = {},
   campaign?: CampaignTags | null,
 ): void {
+  forwardToFunnel(name, props);
   try {
     ensureQueue();
     const data = buildEventProps(

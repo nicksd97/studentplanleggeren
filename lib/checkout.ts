@@ -146,6 +146,8 @@ export type CheckoutDependencies = {
       successUrl: string;
       cancelUrl: string;
       description: string;
+      /** Funnel attribution (visitor hash, UTM, locale); no personal data. */
+      metadata?: Record<string, string>;
     }): Promise<{ id: string; url: string }>;
     getCheckoutSession(sessionId: string): Promise<StripeCheckoutSession>;
   };
@@ -168,6 +170,20 @@ export type CheckoutDependencies = {
   discounts?: DiscountStore;
   analytics?: {
     recordPurchase(order: OrderRecord): Promise<void>;
+  };
+  /** First-party funnel tracking; must never throw into the checkout. */
+  funnel?: {
+    checkoutStarted(input: {
+      orderId: string;
+      provider: "stripe" | "vipps";
+      items: CheckoutItem[];
+      currency: Currency;
+      amountMinor: number;
+      locale: Locale;
+      campaign: CampaignTags | null;
+      email?: string;
+    }): Promise<void>;
+    stripeMetadata?(campaign: CampaignTags | null, locale: Locale): Record<string, string>;
   };
   now: () => Date;
   createReference: () => string;
@@ -541,6 +557,9 @@ export async function startCheckoutPayment(
         successUrl: `${input.returnOrigin}/api/stripe/return?session_id={CHECKOUT_SESSION_ID}`,
         cancelUrl: `${input.returnOrigin}${localizePath("/kasse", locale)}?betaling=avbrutt`,
         description: paymentDescription(priced.items),
+        ...(deps.funnel?.stripeMetadata
+          ? { metadata: safeMetadata(() => deps.funnel?.stripeMetadata?.(campaign, locale)) }
+          : {}),
       });
       if (!session.id || !session.url) {
         return { ok: false, status: 503, error: "Kunne ikke starte kortbetaling" };
@@ -549,8 +568,9 @@ export async function startCheckoutPayment(
       return { ok: false, status: 503, error: stripeStartFailureMessage(error) };
     }
 
+    let stripeOrder: OrderRecord;
     try {
-      await deps.orders.insertPending({
+      stripeOrder = await deps.orders.insertPending({
         ...pendingOrder,
         payment_provider: "stripe",
         payment_id: session.id,
@@ -563,12 +583,14 @@ export async function startCheckoutPayment(
         ...insertFailureResult(error),
       };
     }
+    await reportCheckoutStarted(deps, stripeOrder, "stripe", priced.items, amounts, locale, campaign, email);
     return { ok: true, redirectUrl: session.url };
   }
 
   const reference = deps.createReference();
+  let vippsOrder: OrderRecord;
   try {
-    await deps.orders.insertPending({
+    vippsOrder = await deps.orders.insertPending({
       ...pendingOrder,
       payment_provider: "vipps",
       payment_id: reference,
@@ -590,9 +612,45 @@ export async function startCheckoutPayment(
       description: paymentDescription(priced.items),
       profileScope: "name email phoneNumber",
     });
+    await reportCheckoutStarted(deps, vippsOrder, "vipps", priced.items, amounts, locale, campaign, email);
     return { ok: true, redirectUrl: payment.redirectUrl };
   } catch {
     return { ok: false, status: 502, error: "Kunne ikke starte Vipps-betaling" };
+  }
+}
+
+function safeMetadata(build: () => Record<string, string> | undefined): Record<string, string> {
+  try {
+    return build() ?? {};
+  } catch {
+    return {};
+  }
+}
+
+async function reportCheckoutStarted(
+  deps: CheckoutDependencies,
+  order: OrderRecord | null | undefined,
+  provider: "stripe" | "vipps",
+  items: CheckoutItem[],
+  amounts: { currency: Currency; amountMinor: number },
+  locale: Locale,
+  campaign: CampaignTags | null,
+  email: string,
+): Promise<void> {
+  if (!deps.funnel || !order?.id) return;
+  try {
+    await deps.funnel.checkoutStarted({
+      orderId: order.id,
+      provider,
+      items,
+      currency: amounts.currency,
+      amountMinor: amounts.amountMinor,
+      locale,
+      campaign,
+      email,
+    });
+  } catch {
+    // Tracking must never block a checkout.
   }
 }
 

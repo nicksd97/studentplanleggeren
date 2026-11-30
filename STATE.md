@@ -1,3 +1,48 @@
+# Funnel tracking (first-party, no cookies) — branch `feat/funnel-tracking`, not merged
+
+Date: 2026-11-30
+
+## Status
+
+- Free, first-party funnel in Supabase. No paid tools, no new cookies, no browser storage, no personal data. Vercel Web Analytics and GA4 keep working as before.
+- Visitor stitching: the server computes `sha256(daily salt + IP + user agent + host)` (32 hex chars). The salt rotates every Oslo day and is derived from `FUNNEL_SALT_SECRET` (optional env; falls back to a hash of the service role key). Raw IP and user agent are never stored.
+- Events (`funnel_events.event`):
+  - `page_view` — every page load (`components/analytics/FunnelPageView.tsx` in both layouts). Gives the visitor count and the landing UTM.
+  - `product_view` — `source='page'` on /produkter (catalog_view), `source='card'` when a product card is ≥60 % visible for 1.5 s (once per card per session, existing logic in `ProductCard`).
+  - `buy_click` — Kjøp on a product card / bundle (add_to_cart), and the direct «Kjøp med Vipps» Komplett button.
+  - `checkout_started` — server-side in `startCheckoutPayment` once the Stripe session / Vipps payment exists (order id, provider, tier, currency, amount). Stripe sessions also get `metadata` {locale, visitor_hash, utm_*}.
+  - `purchase_completed` — server-side from the shared completion path (`finalizePaidOrder` → `analytics.recordPurchase`), so the Stripe webhook, Stripe return, Vipps webhook/return and status poll all count once. Unique index on (event, order_id) dedupes. The visitor hash is copied from the order's checkout_started row.
+  - `free_sample_download` — successful /gratis or home signup (all languages).
+- Tier = NOK list price of the highest tier in the cart: 39 single, 99 five-pack (5+ singles), 149 theme pack, 249 Komplett.
+- UTM: the client sends the utm_* of the current URL; `/api/track` stores the first touch per (day, visitor hash) in `funnel_visitor_utm` and attaches it to later events and to `/api/orders` (only when the order has no UTM from the body or the existing `sp_campaign` cookie).
+- `/api/track`: POST, ≤2 KB, whitelisted client events only (checkout/purchase are rejected), field whitelists/length caps, own-origin only (studentplanlegger.no, *.vercel.app, localhost), in-memory rate limit 40/min and 400/day per visitor hash per instance. Always 204.
+- Bots: `is_bot` + `bot_reason` (no/short UA, crawler/headless/script UA regex, `navigator.webdriver`, non-browser UA). Rows are kept; `funnel_events_human` and `funnel_daily` exclude them; `funnel_bots_daily` shows what was caught. Crawlers that don't run JavaScript never send events at all.
+- Test rows: `is_test` is set for `x-funnel-test: 1` requests and for orders from example.com / resend.dev / deploy-test@ addresses.
+- Personvern (all 7 languages): one paragraph describing the statistics and the daily hash; date 30 November 2026.
+- Migration `supabase/migrations/2026-11-30-funnel-events.sql` (additive: 2 tables, 3 views, `funnel_cleanup()`), **already applied to prod** on 2026-11-30 so previews work. RLS on, no policies, no anon/authenticated access.
+
+## Reading the numbers (Supabase SQL / connector `execute_sql`)
+
+```sql
+-- Last 14 days, all languages/tiers/sources summed
+select day,
+       sum(visitors) visitors, sum(product_viewers) product_viewers, sum(buy_clickers) buy_clickers,
+       sum(checkouts) checkouts, sum(purchases) purchases, sum(free_samples) free_samples,
+       round(100.0 * sum(purchases) / nullif(sum(checkouts), 0), 1) checkout_to_purchase_pct
+from funnel_daily
+where day >= current_date - 14
+group by day order by day desc;
+```
+
+Breakdowns: add `locale`, `tier` or `utm_source` to the select and group by. Note that summing distinct-visitor counts across groups can double-count a visitor who appears in several groups.
+
+## Nick, after merge
+
+1. Optional: set `FUNNEL_SALT_SECRET` (any long random string) in Vercel for Production and Preview. Without it the salt is derived from the service role key, which also works.
+2. Optional: schedule `select funnel_cleanup();` (e.g. pg_cron weekly) to drop UTM rows older than 2 days and events older than 13 months.
+
+---
+
 # Emails in the subscriber's language — rolled out 2026-11-19
 
 Date: 2026-11-19

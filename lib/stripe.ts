@@ -42,6 +42,7 @@ export function createStripeGateway(): CheckoutDependencies["stripe"] {
         customer_email: input.email,
         success_url: input.successUrl,
         cancel_url: input.cancelUrl,
+        ...(input.metadata && Object.keys(input.metadata).length > 0 ? { metadata: input.metadata } : {}),
         line_items: [
           {
             quantity: 1,

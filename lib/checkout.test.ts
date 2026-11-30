@@ -1377,3 +1377,71 @@ describe("linjeforening discount codes", () => {
     assert.match(preview, /previewCheckoutDiscount/);
   });
 });
+
+describe("funnel tracking hooks", () => {
+  function withFunnel() {
+    const harness = memoryDeps();
+    const started: Array<{ orderId: string; provider: string; amountMinor: number; currency: string }> = [];
+    const metadata: Array<Record<string, string> | undefined> = [];
+    const original = harness.deps.stripe.createCheckoutSession;
+    harness.deps.stripe.createCheckoutSession = async (input) => {
+      metadata.push(input.metadata);
+      return original(input);
+    };
+    harness.deps.funnel = {
+      async checkoutStarted(input) {
+        started.push({
+          orderId: input.orderId,
+          provider: input.provider,
+          amountMinor: input.amountMinor,
+          currency: input.currency,
+        });
+      },
+      stripeMetadata: (campaign, locale) => ({ locale, visitor_hash: "abc", ...(campaign?.utm_source ? { utm_source: campaign.utm_source } : {}) }),
+    };
+    return { harness, started, metadata };
+  }
+
+  it("records checkout_started once per Stripe order and tags the Stripe session", async () => {
+    const { harness, started, metadata } = withFunnel();
+    const result = await startCheckoutPayment(
+      { ...checkoutInput, paymentProvider: "stripe", campaign: { utm_source: "tiktok" } },
+      harness.deps,
+    );
+    assert.equal(result.ok, true);
+    assert.deepEqual(started, [{ orderId: "order-1", provider: "stripe", amountMinor: product.price * 100, currency: "NOK" }]);
+    assert.deepEqual(metadata[0], { locale: "nb", visitor_hash: "abc", utm_source: "tiktok" });
+  });
+
+  it("records checkout_started for Vipps after the payment is created", async () => {
+    const { harness, started } = withFunnel();
+    const result = await startCheckoutPayment({ ...checkoutInput, paymentProvider: "vipps" }, harness.deps);
+    assert.equal(result.ok, true);
+    assert.equal(started.length, 1);
+    assert.equal(started[0].provider, "vipps");
+  });
+
+  it("never lets a failing tracker break the checkout", async () => {
+    const { harness } = withFunnel();
+    harness.deps.funnel = {
+      async checkoutStarted() {
+        throw new Error("supabase down");
+      },
+      stripeMetadata() {
+        throw new Error("boom");
+      },
+    };
+    const result = await startCheckoutPayment({ ...checkoutInput, paymentProvider: "stripe" }, harness.deps);
+    assert.equal(result.ok, true);
+  });
+
+  it("does not record checkout_started when Stripe fails", async () => {
+    const { harness, started } = withFunnel();
+    harness.deps.stripe.createCheckoutSession = async () => {
+      throw new Error("stripe down");
+    };
+    const result = await startCheckoutPayment({ ...checkoutInput, paymentProvider: "stripe" }, harness.deps);
+    assert.equal(result.ok, false);
+    assert.equal(started.length, 0);
+  });
+});

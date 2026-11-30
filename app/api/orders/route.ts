@@ -6,6 +6,8 @@ import {
   parseCampaignTags,
 } from "@/lib/attribution";
 import { checkoutOrigin, startProductionCheckout } from "@/lib/checkout-server";
+import { requestContext } from "@/lib/funnel";
+import { firstTouchCampaign } from "@/lib/funnel-server";
 import { DISCOUNT_COOKIE, normalizeDiscountCode, parseDiscountCookie } from "@/lib/discount";
 
 export async function POST(request: NextRequest) {
@@ -15,6 +17,10 @@ export async function POST(request: NextRequest) {
       parseCampaignTags(body.campaign ?? body),
       parseCampaignCookie(request.cookies.get(CAMPAIGN_COOKIE)?.value),
     );
+    // Funnel: visitor hash for today (no cookie) and that visitor's first-touch UTM, if any.
+    const funnel = requestContext(request.headers, new Date());
+    const firstTouch = await firstTouchCampaign(funnel, null, { referrerHost: null, landingPath: null });
+    const attributed = campaign ?? firstTouch.campaign;
     const bodyCode =
       typeof body.discountCode === "string" ? body.discountCode : undefined;
     const discountCode =
@@ -30,10 +36,10 @@ export async function POST(request: NextRequest) {
       paymentProvider: body.paymentProvider,
       currency: body.currency,
       locale: body.locale,
-      campaign,
+      campaign: attributed,
       discountCode,
       returnOrigin: checkoutOrigin(request.headers),
-    });
+    }, funnel);
 
     if (!result.ok) {
       return NextResponse.json(

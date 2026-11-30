@@ -10,7 +10,7 @@ export const de: LegalCopy = {
       "Wie Studentplanlegger personenbezogene Daten bei Käufen sowie für die Gratis-Probe und den Newsletter verarbeitet. Kontakt: hei@studentplanlegger.no.",
     orgLine: "Studentplanlegger Davidson · Org.-Nr. 937416156",
     title: "Datenschutzerklärung",
-    updated: "Zuletzt aktualisiert: 18. November 2026",
+    updated: "Zuletzt aktualisiert: 30. November 2026",
     body: (
       <>
         <section>
@@ -124,6 +124,16 @@ export const de: LegalCopy = {
             sonstige Angaben, die dich identifizieren, und Download-Links werden aus den Adressen
             entfernt, bevor sie gesendet werden. Vercel ist Auftragsverarbeiter für die
             Statistiken.
+          </p>
+          <p>
+            Außerdem führen wir eine eigene anonyme Verkaufsstatistik in unserer Datenbank bei
+            Supabase: welche Seiten und Produkte angesehen wurden, Klicks auf Kaufen, begonnene und
+            abgeschlossene Käufe sowie /gratis-Anmeldungen, mit Sprache, Land, Preisstufe, der
+            Website, von der Sie kamen, und dem Kampagnenlink. Dafür werden keine Cookies verwendet
+            und nichts auf Ihrem Gerät gespeichert. Um einen Besuch zu zählen, bildet der Server aus
+            Ihrer IP-Adresse und Ihrem Browser zusammen mit einem täglich wechselnden geheimen
+            Schlüssel einen Code (Hash). IP-Adresse und Browserangaben werden nicht gespeichert, und
+            der Code lässt sich weder Ihnen noch Besuchen an anderen Tagen zuordnen.
           </p>
         </section>
 
