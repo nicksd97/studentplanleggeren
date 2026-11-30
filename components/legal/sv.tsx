@@ -10,7 +10,7 @@ export const sv: LegalCopy = {
       "Så behandlar Studentplanlegger personuppgifter vid köp och för det kostnadsfria smakprovet och nyhetsbrevet. Kontakt: hei@studentplanlegger.no.",
     orgLine: "Studentplanlegger Davidson · Org.nr 937416156",
     title: "Integritetspolicy",
-    updated: "Senast uppdaterad: 18 november 2026",
+    updated: "Senast uppdaterad: 30 november 2026",
     body: (
       <>
         <section>
@@ -121,6 +121,15 @@ export const sv: LegalCopy = {
             inget namn, ingen mejladress eller något annat som identifierar dig, och
             nedladdningslänkar tas bort från adresserna innan de skickas. Vercel är
             personuppgiftsbiträde för statistiken.
+          </p>
+          <p>
+            Vi för också vår egen anonyma försäljningsstatistik i vår databas hos Supabase: vilka
+            sidor och produkter som visades, klick på Köp, påbörjade och slutförda köp och
+            /gratis-anmälningar, med språk, land, prisnivå, webbplatsen du kom från och kampanjlänk.
+            Det använder inga cookies och lagrar inget på din enhet. För att räkna ett besök skapar
+            servern en kod (hash) av din IP-adress och webbläsare tillsammans med en hemlig nyckel som
+            byts varje dag. IP-adressen och webbläsaruppgifterna sparas inte, och koden kan inte
+            kopplas till dig eller till besök andra dagar.
           </p>
         </section>
 

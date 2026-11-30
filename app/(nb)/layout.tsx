@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import CampaignCapture from "@/components/analytics/CampaignCapture";
 import ClickTracker from "@/components/analytics/ClickTracker";
+import FunnelPageView from "@/components/analytics/FunnelPageView";
 import DiscountCapture from "@/components/analytics/DiscountCapture";
 import GoogleAnalytics from "@/components/analytics/GoogleAnalytics";
 import VercelAnalytics from "@/components/analytics/VercelAnalytics";
@@ -47,6 +48,7 @@ export default function RootLayout({
             <CampaignCapture />
             <DiscountCapture />
             <ClickTracker />
+            <FunnelPageView />
             {children}
           </CartProvider>
         </I18nProvider>

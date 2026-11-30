@@ -10,7 +10,7 @@ export const en: LegalCopy = {
       "How Studentplanlegger processes personal data for purchases and for the free sample and newsletter. Contact hei@studentplanlegger.no.",
     orgLine: "Studentplanlegger Davidson · Org. no. 937416156",
     title: "Privacy policy",
-    updated: "Last updated: 18 November 2026",
+    updated: "Last updated: 30 November 2026",
     body: (
       <>
         <section>
@@ -121,6 +121,15 @@ export const en: LegalCopy = {
             email address or anything else that identifies you, and download links are removed
             from the addresses before they are sent. Vercel is the data processor for the
             statistics.
+          </p>
+          <p>
+            We also keep our own anonymous sales statistics in our database at Supabase: which pages
+            and products were viewed, clicks on Buy, started and completed purchases and /gratis
+            sign-ups, with language, country, price tier, the website you came from and the campaign
+            link. This uses no cookies and stores nothing on your device. To count a visit, the server
+            creates a code (hash) from your IP address and browser together with a secret key that
+            changes every day. The IP address and browser details are not stored, and the code cannot
+            be linked to you or to visits on other days.
           </p>
         </section>
 

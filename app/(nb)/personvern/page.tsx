@@ -22,7 +22,7 @@ export default function PersonvernPage() {
           <h1 className="font-display text-3xl sm:text-4xl font-bold text-brand-dark mb-8">
             Personvernerklæring
           </h1>
-          <p className="text-brand-muted mb-8">Sist oppdatert: 18. november 2026</p>
+          <p className="text-brand-muted mb-8">Sist oppdatert: 30. november 2026</p>
 
           <div className="prose prose-brand max-w-none space-y-8 text-brand-dark/80">
             <section>
@@ -134,6 +134,15 @@ export default function PersonvernPage() {
                 produkt, prisnivå og hvilken kampanjelenke besøket kom fra. Statistikken inneholder
                 ikke navn, e-postadresse eller annet som identifiserer deg, og nedlastingslenker
                 fjernes fra adressene før de sendes. Vercel er databehandler for statistikken.
+              </p>
+              <p>
+                I tillegg fører vi vår egen anonyme salgsstatistikk i databasen vår hos Supabase: hvilke
+                sider og produkter som ble vist, trykk på Kjøp, påbegynte og fullførte kjøp og
+                /gratis-påmeldinger, med språk, land, prisnivå, nettstedet du kom fra og kampanjelenke.
+                Dette bruker ingen informasjonskapsler og lagrer ingenting på enheten din. For å telle et
+                besøk lager serveren en kode (hash) av IP-adressen og nettleseren din sammen med en
+                hemmelig nøkkel som byttes hver dag. IP-adressen og nettleserinformasjonen lagres ikke, og
+                koden kan ikke knyttes til deg eller til besøk på andre dager.
               </p>
             </section>
 

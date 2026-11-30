@@ -9,12 +9,18 @@ import {
 import { createSupabaseDiscountStore } from "./discount";
 import { sendOrderConfirmation } from "./email";
 import { createSupabaseOrderStore } from "./order-store";
+import { funnelStripeMetadata, type FunnelRequestContext } from "./funnel";
+import { recordCheckoutStarted, recordFunnelPurchase } from "./funnel-server";
 import { SITE_ORIGIN } from "./site";
 import { createStripeGateway } from "./stripe";
 import { generateDownloadToken } from "./tokens";
 import { createVippsGateway } from "./vipps";
 
-export function createProductionCheckoutDeps(): CheckoutDependencies {
+async function recordPurchaseEverywhere(order: Parameters<typeof recordPaidPurchase>[0]): Promise<void> {
+  await Promise.allSettled([recordPaidPurchase(order), recordFunnelPurchase(order)]);
+}
+
+export function createProductionCheckoutDeps(funnel?: FunnelRequestContext | null): CheckoutDependencies {
   return {
     orders: createSupabaseOrderStore(),
     vipps: createVippsGateway(),
@@ -24,7 +30,11 @@ export function createProductionCheckoutDeps(): CheckoutDependencies {
     },
     discounts: createSupabaseDiscountStore(),
     analytics: {
-      recordPurchase: recordPaidPurchase,
+      recordPurchase: recordPurchaseEverywhere,
+    },
+    funnel: {
+      checkoutStarted: (input) => recordCheckoutStarted({ ...input, context: funnel ?? null }),
+      stripeMetadata: (campaign, locale) => funnelStripeMetadata(funnel ?? null, campaign, locale),
     },
     now: () => new Date(),
     createReference: () => `ord${randomBytes(16).toString("hex")}`,
@@ -48,8 +58,9 @@ export function checkoutOrigin(headers: Headers): string {
 
 export async function startProductionCheckout(
   input: Parameters<typeof startCheckoutPayment>[0],
+  funnel?: FunnelRequestContext | null,
 ) {
-  return startCheckoutPayment(input, createProductionCheckoutDeps());
+  return startCheckoutPayment(input, createProductionCheckoutDeps(funnel));
 }
 
 export async function confirmProductionVippsPayment(reference: string) {
