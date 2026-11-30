@@ -10,6 +10,7 @@ import {
   funnelStripeMetadata,
   isAllowedOrigin,
   isTestEmail,
+  ipForHash,
   osloDay,
   parseClientPayload,
   purchaseCompletedRow,
@@ -69,6 +70,15 @@ describe("funnel visitor hash", () => {
     assert.equal(hash.includes("203.0.113.7"), false);
     assert.notEqual(hash, visitorHash({ ...base, secret: "other", day: "2026-11-30" }));
     assert.equal(visitorHash({ ip: "", userAgent: "", host: "x", day: "2026-11-30", secret: "s" }), null);
+  });
+
+  it("hashes IPv6 by /64 so privacy-extension addresses stay one visitor", () => {
+    assert.equal(ipForHash("2001:db8:1:2:aaaa:bbbb:cccc:dddd"), "2001:db8:1:2::/64");
+    assert.equal(ipForHash("2001:db8::1"), "2001:db8:0:0::/64");
+    assert.equal(ipForHash("203.0.113.7"), "203.0.113.7");
+    const a = visitorHash({ ...base, ip: "2001:db8:1:2::5", day: "2026-11-30" });
+    const b = visitorHash({ ...base, ip: "2001:db8:1:2:9:9:9:9", day: "2026-11-30" });
+    assert.equal(a, b);
   });
 
   it("uses the Oslo calendar day", () => {

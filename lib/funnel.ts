@@ -128,7 +128,22 @@ export function dailySalt(secret: string, day: string): string {
   return sha256(`${secret}:${day}`);
 }
 
-/** 32 hex chars of sha256(daily salt + IP + UA + host). Null when there is nothing to hash. */
+/**
+ * IPv6 addresses are cut to their /64 network: devices rotate the last 64 bits (privacy
+ * extensions) within a visit, and the network part is enough to tell visitors apart.
+ */
+export function ipForHash(ip: string): string {
+  const value = ip.trim().toLowerCase();
+  if (!value.includes(":")) return value;
+  const [head, tail] = value.split("::");
+  const left = head ? head.split(":") : [];
+  const right = tail !== undefined && tail ? tail.split(":") : [];
+  const missing = tail !== undefined ? Math.max(0, 8 - left.length - right.length) : 0;
+  const groups = [...left, ...Array(missing).fill("0"), ...right];
+  return `${groups.slice(0, 4).map((g) => g.replace(/^0+(?=.)/, "")).join(":")}::/64`;
+}
+
+/** 32 hex chars of sha256(daily salt + IP (IPv6: /64) + UA + host). Null when there is nothing to hash. */
 export function visitorHash(input: {
   ip: string | null | undefined;
   userAgent: string | null | undefined;
@@ -136,7 +151,7 @@ export function visitorHash(input: {
   day: string;
   secret: string;
 }): string | null {
-  const ip = (input.ip ?? "").trim();
+  const ip = ipForHash(input.ip ?? "");
   const ua = (input.userAgent ?? "").trim();
   if (!ip && !ua) return null;
   const host = (input.host ?? "").trim().toLowerCase().replace(/^www\./, "");
